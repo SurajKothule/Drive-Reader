@@ -1,19 +1,7 @@
-"""
-Google Drive API service layer.
-
-Provides helpers for:
-- Building the Drive service
-- Page token management (load/save/init)
-- Webhook registration via changes.watch()
-- Processing file changes from changes.list()
-- Downloading files
-"""
-
 import io
 import json
 import os
 import logging
-import uuid
 
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaIoBaseDownload
@@ -23,10 +11,6 @@ from config import settings
 from services.auth import get_credentials
 
 logger = logging.getLogger(__name__)
-
-# ---------------------
-# Drive Service
-# ---------------------
 
 _service = None
 
@@ -40,10 +24,6 @@ def get_drive_service():
         logger.info("Google Drive service built successfully.")
     return _service
 
-
-# ---------------------
-# Page Token Persistence
-# ---------------------
 
 def load_page_token() -> str | None:
     """Load the saved page token from disk."""
@@ -80,21 +60,8 @@ def ensure_page_token():
     return token
 
 
-# ---------------------
-# Webhook Registration
-# ---------------------
-
 def register_webhook(webhook_url: str, channel_id: str) -> dict:
-    """
-    Register a push notification channel with Google Drive changes.watch().
-
-    Args:
-        webhook_url: The public HTTPS URL for the webhook endpoint.
-        channel_id: A unique UUID identifying this notification channel.
-
-    Returns:
-        The API response dict from changes.watch().
-    """
+    """Register a push notification channel with Google Drive changes.watch()."""
     service = get_drive_service()
     page_token = ensure_page_token()
 
@@ -121,17 +88,8 @@ def register_webhook(webhook_url: str, channel_id: str) -> dict:
         raise
 
 
-# ---------------------
-# Change Processing
-# ---------------------
-
 def process_changes():
-    """
-    Fetch and process all pending changes from the Drive API.
-
-    For each changed file: logs metadata and downloads the file.
-    Updates the stored page token when done.
-    """
+    """Fetch and process all pending changes from the Drive API."""
     service = get_drive_service()
     page_token = load_page_token()
 
@@ -174,7 +132,6 @@ def process_changes():
                 file_name, file_id, modified,
             )
 
-            # Skip Google Docs native formats (they can't be downloaded directly)
             if mime_type.startswith("application/vnd.google-apps."):
                 logger.info("Skipping Google Docs file: %s (type: %s)", file_name, mime_type)
                 continue
@@ -185,7 +142,6 @@ def process_changes():
             except Exception:
                 logger.exception("Failed to download %s (%s)", file_name, file_id)
 
-        # Update page token
         if "newStartPageToken" in response:
             save_page_token(response["newStartPageToken"])
 
@@ -193,10 +149,6 @@ def process_changes():
 
     logger.info("Change processing complete. %d file(s) downloaded.", changes_found)
 
-
-# ---------------------
-# File Download
-# ---------------------
 
 def download_file(service, file_id: str, file_name: str):
     """Download a file from Google Drive to the local downloads directory."""

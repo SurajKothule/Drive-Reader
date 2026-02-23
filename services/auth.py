@@ -1,10 +1,3 @@
-"""
-Google OAuth 2.0 credential management.
-
-Loads user credentials from token.pickle, refreshes expired tokens,
-and falls back to the interactive OAuth flow for initial authentication.
-"""
-
 import os
 import pickle
 import logging
@@ -18,13 +11,7 @@ logger = logging.getLogger(__name__)
 
 
 def get_credentials():
-    """
-    Load and return valid Google OAuth 2.0 credentials.
-
-    1. Loads cached credentials from token.pickle.
-    2. Refreshes expired (but not revoked) credentials automatically.
-    3. Falls back to the full OAuth flow if no valid credentials exist.
-    """
+    """Load, refresh, or create Google OAuth 2.0 credentials."""
     creds = None
 
     if os.path.exists(settings.TOKEN_PICKLE_PATH):
@@ -32,7 +19,6 @@ def get_credentials():
             creds = pickle.load(token_file)
         logger.info("Loaded credentials from %s", settings.TOKEN_PICKLE_PATH)
 
-    # Refresh expired credentials
     if creds and creds.expired and creds.refresh_token:
         try:
             creds.refresh(Request())
@@ -42,7 +28,6 @@ def get_credentials():
             logger.exception("Failed to refresh credentials, re-authenticating.")
             creds = None
 
-    # Full OAuth flow if no valid credentials
     if not creds or not creds.valid:
         logger.info("No valid credentials found. Starting OAuth flow...")
         flow = InstalledAppFlow.from_client_secrets_file(
