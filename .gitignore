@@ -1,0 +1,19 @@
+# Secrets & credentials
+token.pickle
+client_secret.json
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Downloads
+downloads/
+
+# Page token
+page_token.json
+
+# IDE
+.vscode/
+.idea/
